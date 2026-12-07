@@ -1,143 +1,153 @@
 package ui;
 
-import data.DataStore;
+import java.util.function.Consumer;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import model.User;
+import service.AuthService;
 
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPasswordField;
-import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
-import javax.swing.JTextField;
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
+public final class LoginWindow {
+    private final Stage stage;
+    private final AuthService auth;
+    private final Consumer<User> onLogin;
 
-public class LoginWindow extends JFrame {
-    private final DataStore dataStore;
-
-    // Creates the login and signup window.
-    public LoginWindow(DataStore dataStore) {
-        this.dataStore = dataStore;
-        setTitle("Accounting System - Login");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(430, 330);
-        setLocationRelativeTo(null);
-
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Login", createLoginPanel());
-        tabs.addTab("Sign Up", createSignupPanel());
-        add(tabs);
+    public LoginWindow(Stage stage, AuthService auth, Consumer<User> onLogin) {
+        this.stage = stage;
+        this.auth = auth;
+        this.onLogin = onLogin;
     }
 
-    // Builds the login form and its password-visibility control.
-    private JPanel createLoginPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        JPanel form = new JPanel(new GridLayout(4, 2, 6, 6));
-        JTextField usernameField = new JTextField();
-        JPasswordField passwordField = new JPasswordField();
-        JCheckBox showPassword = new JCheckBox("Show password");
-        JLabel errorLabel = new JLabel(" ");
-        JButton loginButton = new JButton("Login");
+    public BorderPane createView() {
+        BorderPane root = new BorderPane();
+        root.getStyleClass().add("app-root");
+        Ui.applyTheme(root);
+        VBox brand = new VBox(10);
+        brand.getStyleClass().add("login-brand");
+        brand.setPadding(new Insets(36, 40, 42, 40));
+        brand.setPrefHeight(220);
+        Label title = new Label("GOATED Accounting System");
+        title.getStyleClass().add("login-brand-title");
+        Label subtitle = new Label("Enterprise Ledger & Financial Management");
+        subtitle.getStyleClass().add("login-brand-subtitle");
+        brand.getChildren().addAll(title, subtitle);
+        root.setTop(brand);
 
-        form.add(new JLabel("Username:"));
-        form.add(usernameField);
-        form.add(new JLabel("Password:"));
-        form.add(passwordField);
-        form.add(showPassword);
-        form.add(loginButton);
-        form.add(new JLabel(""));
-        form.add(new JLabel(""));
-        panel.add(form, BorderLayout.CENTER);
-        panel.add(errorLabel, BorderLayout.SOUTH);
-
-        showPassword.addActionListener(event -> {
-            if (showPassword.isSelected()) {
-                passwordField.setEchoChar((char) 0);
-            } else {
-                passwordField.setEchoChar('*');
-            }
-        });
-        loginButton.addActionListener(event -> {
-            User user = dataStore.checkLogin(usernameField.getText().trim(),
-                    new String(passwordField.getPassword()));
-            if (user == null) {
-                errorLabel.setForeground(java.awt.Color.RED);
-                errorLabel.setText("Incorrect username or password.");
-            } else {
-                dispose();
-                new MainWindow(dataStore, user).setVisible(true);
-            }
-        });
-        return panel;
+        TabPane modes = new TabPane();
+        modes.getStyleClass().add("auth-tabs");
+        modes.getTabs().addAll(loginTab(), signupTab());
+        modes.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        modes.setPrefHeight(470);
+        VBox card = Ui.card(modes);
+        card.getStyleClass().add("login-card");
+        card.setMaxWidth(640);
+        VBox centered = new VBox(card);
+        centered.setAlignment(Pos.CENTER);
+        centered.setPadding(new Insets(30, 38, 38, 38));
+        root.setCenter(centered);
+        stage.setResizable(true);
+        return root;
     }
 
-    // Builds and validates the signup form.
-    private JPanel createSignupPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        JPanel form = new JPanel(new GridLayout(6, 2, 6, 6));
-        JTextField fullNameField = new JTextField();
-        JTextField usernameField = new JTextField();
-        JPasswordField passwordField = new JPasswordField();
-        JPasswordField confirmField = new JPasswordField();
-        JLabel errorLabel = new JLabel(" ");
-        JButton signupButton = new JButton("Create Account");
-
-        form.add(new JLabel("Full name:"));
-        form.add(fullNameField);
-        form.add(new JLabel("Username:"));
-        form.add(usernameField);
-        form.add(new JLabel("Password:"));
-        form.add(passwordField);
-        form.add(new JLabel("Confirm password:"));
-        form.add(confirmField);
-        form.add(new JLabel(""));
-        form.add(signupButton);
-        form.add(new JLabel(""));
-        form.add(new JLabel(""));
-        panel.add(form, BorderLayout.CENTER);
-        panel.add(errorLabel, BorderLayout.SOUTH);
-
-        signupButton.addActionListener(event -> {
-            String fullName = fullNameField.getText().trim();
-            String username = usernameField.getText().trim();
-            String password = new String(passwordField.getPassword());
-            String confirmation = new String(confirmField.getPassword());
-            String message = validateSignup(fullName, username, password, confirmation);
-            if (message != null) {
-                errorLabel.setForeground(java.awt.Color.RED);
-                errorLabel.setText(message);
-                return;
-            }
+    private Tab loginTab() {
+        Tab tab = new Tab("Login");
+        VBox form = new VBox(12);
+        form.getStyleClass().add("auth-form");
+        TextField username = Ui.field("Username");
+        PasswordField password = new PasswordField();
+        password.setPromptText("Password");
+        password.setPrefHeight(42);
+        password.getStyleClass().add("app-field");
+        TextField visiblePassword = Ui.field("Password");
+        visiblePassword.textProperty().bindBidirectional(password.textProperty());
+        password.setMaxWidth(Double.MAX_VALUE);
+        visiblePassword.setMaxWidth(Double.MAX_VALUE);
+        CheckBox showPassword = new CheckBox("Show password");
+        showPassword.getStyleClass().add("show-password");
+        password.visibleProperty().bind(showPassword.selectedProperty().not());
+        password.managedProperty().bind(password.visibleProperty());
+        visiblePassword.visibleProperty().bind(showPassword.selectedProperty());
+        visiblePassword.managedProperty().bind(visiblePassword.visibleProperty());
+        StackPane passwordInput = new StackPane(password, visiblePassword);
+        passwordInput.setMaxWidth(Double.MAX_VALUE);
+        Label error = Ui.errorLabel();
+        Button submit = Ui.primary("Sign In");
+        submit.setMaxWidth(Double.MAX_VALUE);
+        submit.getStyleClass().add("login-submit");
+        submit.setOnAction(event -> {
+            char[] chars = password.getText().toCharArray();
             try {
-                dataStore.addUser(fullName, username, password);
-                dispose();
-                User user = dataStore.checkLogin(username, password);
-                new MainWindow(dataStore, user).setVisible(true);
+                User user = auth.login(username.getText(), chars);
+                if (user == null) {
+                    error.setText("Incorrect username or password.");
+                    return;
+                }
+                error.setText(" ");
+                onLogin.accept(user);
             } catch (Exception exception) {
-                errorLabel.setForeground(java.awt.Color.RED);
-                errorLabel.setText(exception.getMessage());
+                error.setText(exception.getMessage());
+            } finally {
+                java.util.Arrays.fill(chars, '\0');
+                password.clear();
             }
         });
-        return panel;
+        Ui.fieldLabel(form, "USERNAME", username);
+        Ui.fieldLabel(form, "PASSWORD", passwordInput);
+        form.getChildren().addAll(showPassword, error, submit);
+        tab.setContent(form);
+        return tab;
     }
 
-    // Returns a friendly validation message or null when the signup fields are valid.
-    private String validateSignup(String fullName, String username, String password,
-                                  String confirmation) {
-        if (fullName.isEmpty() || username.isEmpty() || password.isEmpty() || confirmation.isEmpty()) {
-            return "Please complete every field.";
-        }
-        if (dataStore.usernameExists(username)) {
-            return "That username is already in use.";
-        }
-        if (password.length() < 8) {
-            return "Password must be at least 8 characters.";
-        }
-        if (!password.equals(confirmation)) {
-            return "Passwords do not match.";
-        }
-        return null;
+    private Tab signupTab() {
+        Tab tab = new Tab("Sign Up");
+        VBox form = new VBox(10);
+        form.getStyleClass().add("auth-form");
+        TextField fullName = Ui.field("Full name");
+        TextField username = Ui.field("Username");
+        PasswordField password = new PasswordField();
+        password.setPromptText("At least 8 characters");
+        password.setPrefHeight(42);
+        password.getStyleClass().add("app-field");
+        PasswordField confirmation = new PasswordField();
+        confirmation.setPromptText("Confirm password");
+        confirmation.setPrefHeight(42);
+        confirmation.getStyleClass().add("app-field");
+        Label error = Ui.errorLabel();
+        Button submit = Ui.primary("Create Account");
+        submit.setMaxWidth(Double.MAX_VALUE);
+        submit.setOnAction(event -> {
+            char[] chars = password.getText().toCharArray();
+            char[] confirm = confirmation.getText().toCharArray();
+            try {
+                User user = auth.register(fullName.getText(), username.getText(), chars, confirm);
+                onLogin.accept(user);
+            } catch (Exception exception) {
+                error.setText(exception.getMessage() == null
+                        ? "Account could not be created." : exception.getMessage());
+            } finally {
+                java.util.Arrays.fill(chars, '\0');
+                java.util.Arrays.fill(confirm, '\0');
+                password.clear();
+                confirmation.clear();
+            }
+        });
+        Ui.fieldLabel(form, "FULL NAME", fullName);
+        Ui.fieldLabel(form, "USERNAME", username);
+        Ui.fieldLabel(form, "PASSWORD", password);
+        Ui.fieldLabel(form, "CONFIRM PASSWORD", confirmation);
+        form.getChildren().addAll(error, submit);
+        tab.setContent(form);
+        return tab;
     }
 }

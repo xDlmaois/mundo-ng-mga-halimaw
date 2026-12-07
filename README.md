@@ -1,86 +1,153 @@
-# Accounting Umay
+# GOATED
+
+A Java 25+ desktop bookkeeping application using JavaFX, Maven, SQLite, and
+JDBC. Its seven tabs provide per-user accounts, double-entry transactions and
+adjusting entries, a general journal and ledger, a unified accounting worksheet,
+and a balance sheet.
+
+## Requirements
+
+- JDK 25 or newer
+- Maven 3.8 or newer
+- Internet access on the first Maven build so Maven can download dependencies
+
+JavaFX and SQLite are Maven dependencies; no separate database server or
+JavaFX installation is needed.
 
 ## Project structure
 
 ```text
-Accounting System/
+Acctg21/
+├── pom.xml
+├── README.md
 ├── src/
 │   ├── Main.java
-│   ├── model/
-│   │   ├── User.java
-│   │   ├── Account.java
-│   │   └── Transaction.java
 │   ├── data/
-│   │   ├── DataStore.java
-│   │   ├── UserRepository.java
-│   │   └── UserDataFileStore.java
+│   │   ├── Database.java
+│   │   ├── AccountRepository.java
+│   │   ├── TransactionRepository.java
+│   │   └── UserRepository.java
+│   ├── model/
+│   │   ├── Account.java
+│   │   ├── Entry.java
+│   │   └── User.java
+│   ├── service/
+│   │   ├── AccountingService.java
+│   │   ├── AuthService.java
+│   │   └── FinancialSummary.java
 │   └── ui/
 │       ├── LoginWindow.java
 │       ├── MainWindow.java
-│       ├── NewTransactionTab.java
-│       ├── TransactionsTab.java
-│       ├── AccountsTab.java
-│       ├── JournalTab.java
-│       ├── LedgerTab.java
-│       └── BalanceSheetTab.java
-└── README.md
-```
-### Windows
-
-```bat
-compile.bat
-run.bat
+│       └── Ui.java
+└── test/
+    └── AccountingServiceTest.java
 ```
 
-Or compile all Java files under `src` directly in PowerShell:
+## Run
+
+From the project directory:
 
 ```powershell
-$sources = Get-ChildItem src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-New-Item -ItemType Directory -Force out
-javac -encoding UTF-8 -d out $sources
-java -cp out Main
+mvn javafx:run
 ```
 
-### macOS or Linux
+On macOS or Linux, run the same Maven command from a terminal. The app creates
+the SQLite database automatically at:
 
-```sh
-chmod +x compile.sh run.sh
-./compile.sh
-./run.sh
+```text
+%USERPROFILE%\.accounting-system\accounting.db
 ```
 
-## Data files
+On macOS/Linux the equivalent location is
+`~/.accounting-system/accounting.db`. To use another database file, pass
+`-Daccounting.db=C:\path\to\accounting.db` to Maven, for example:
 
-Signups are automatically written to `users.txt` in the current working
-directory, one `fullName|username|password` record per line. Passwords are plain
-text to keep this learning example simple; a real application should hash
-passwords and protect the user file.
+```powershell
+mvn -Daccounting.db="D:\Accounting\accounting.db" javafx:run
+```
 
-Use **Save** to export the logged-in user's accounts and transactions to a file
-you choose. **Load** asks for confirmation and replaces only that user's current
-accounts and transactions. Account records include an opening balance:
-`ACCOUNT|name|type|openingBalance`. The loader also accepts older three-field
-account records. Transactions use
-`TRANSACTION|date|description|debitAccountName|creditAccountName|amount`.
-**Save CSV** exports the current account balances. Data remains in memory until
-the user saves it; only the user list is automatically persisted.
+The database contains user accounts, chart of accounts, and accounting entries.
+Passwords are stored as PBKDF2-HMAC-SHA256 hashes with a distinct random salt;
+password text is never persisted. All database inputs use prepared statements,
+and accounting queries are scoped to the logged-in user.
 
-The account form accepts an opening balance, and new accounts are added to the
-logged-in user's chart. The tabs use plain Swing layouts so their controls and
-layout code can be edited directly.
+The old prototype's `users.txt` files are not read or imported. They may
+contain credentials created by the previous plaintext-password version; review
+and securely remove those legacy files after preserving anything you need.
 
-## Quick test steps
+## Build and tests
 
-1. Start the app, open **Sign Up**, and create an account with a password of at
-   least eight characters. The app opens the ledger after signup; log out and
-   back in to exercise the login screen.
-2. On **New Transaction**, enter today's date, description `invest cash in
-   company`, debit **Cash**, credit **Owner's Capital**, and amount `50,000`.
-3. Add `purchased equipment`, debit **Equipment**, credit **Cash**, amount
-   `10,000`.
-4. Confirm **Accounts** shows Cash `40,000.00`, Equipment `10,000.00`, and
-   Owner's Capital `50,000.00`.
-5. Confirm **Balance Sheet** shows Total Assets `50,000.00`, Total Liabilities &
-   Equity `50,000.00`, and **Balanced ✔**.
-6. Save to a file, load it again, and confirm the same accounts and balances
-   remain.
+```powershell
+mvn test
+mvn package
+```
+
+## Windows app image and installer
+
+On Windows, install a 64-bit JDK 25 and Maven 3.8 or newer, then open
+PowerShell in the project folder. Create a portable app image that includes its
+own Java runtime:
+
+```powershell
+.\package-windows.ps1 -Type app-image
+```
+
+If PowerShell's execution policy blocks the script, run it in a one-off
+PowerShell process without changing the machine's policy:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\package-windows.ps1 -Type app-image
+```
+
+The app image is written to `target\dist\app-image\FinLedgerAccounting`.
+Run `FinLedgerAccounting.exe` inside that folder; you can zip and share the
+whole folder without requiring users to install Java.
+
+To also create a Windows MSI installer, install WiX Toolset 3 and ensure
+`candle.exe` and `light.exe` are on `PATH`, then run:
+
+```powershell
+.\package-windows.ps1 -Type both
+```
+
+The MSI is written to `target\dist\installer\FinLedgerAccounting-1.0.0.msi`.
+It creates Start-menu and desktop shortcuts. Use `-Type msi` to build only the
+installer. The build requires internet access the first time to download Maven
+dependencies. User data remains in `%USERPROFILE%\.accounting-system`, outside
+the installed application directory.
+
+The application window and Windows executable both use the FinLedger icon.
+Replace `src\main\resources\ui\finledger.png` and
+`src\main\resources\ui\finledger.ico` with your own PNG and Windows `.ico`
+files, then rebuild the app image or installer. Use a square, high-resolution
+icon (256 × 256 pixels or larger) for best results.
+
+## Manual test steps
+
+1. Launch the application, create a user with a password of at least eight
+   characters, log out, and verify that the same credentials can log in again.
+2. Add a regular transaction dated today: description `Owner investment`,
+   debit `101 - Cash`, credit `301 - Owner's Capital`, amount `50,000`.
+3. Add `Purchased supplies`: debit `103 - Supplies`, credit `101 - Cash`,
+   amount `2,500`. Confirm the Accounts tab shows the corresponding balances
+   and that the balance sheet is balanced.
+4. Search the Transactions tab by `supplies`, export the filtered transactions
+   with **Save CSV**, edit an amount, and delete an entry after confirming the
+   prompt. Confirm regular transactions appear in the journal and ledger but
+   not in the Adjustments tab.
+5. Add an adjusting entry using `Supplies Used`, debit `510 - Supplies
+   Expense`, credit `103 - Supplies`, amount `500`. Confirm it appears in the
+   General Journal, General Ledger, and Adjustments. In Adjustments, verify
+   that the unified worksheet updates its adjusting, adjusted trial balance,
+   income statement, owner's equity, and balance sheet columns; confirm the
+   Balance Sheet tab shows the adjusted balances and net income.
+6. Add a second user. Verify that their accounts and reports are independent
+   from the first user's data.
+7. Use **Save** to create a database backup, then **Load** to restore it after
+   confirming the warning. Restore replaces the local database for every user.
+8. Use **Print / Export PDF** on the worksheet or Balance Sheet. Choose an installed
+   PDF printer (for example, Microsoft Print to PDF) to save a PDF.
+
+Amounts are stored as integer cents to avoid floating-point rounding. Reports
+are recomputed from journal entries; the Recompute Balances action refreshes
+the displays from the database.

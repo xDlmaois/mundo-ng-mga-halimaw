@@ -1,4 +1,8 @@
 out/
 *.class
+target/
+*.db
+*.db-shm
+*.db-wal
 users.txt
 src/users.txt
