@@ -36,10 +36,10 @@ public final class LoginWindow {
         VBox brand = new VBox(10);
         brand.getStyleClass().add("login-brand");
         brand.setPadding(new Insets(36, 40, 42, 40));
-        brand.setPrefHeight(220);
-        Label title = new Label("GOATED Accounting System");
+        brand.setPrefHeight(120);
+        Label title = new Label("GOATED");
         title.getStyleClass().add("login-brand-title");
-        Label subtitle = new Label("Enterprise Ledger & Financial Management");
+        Label subtitle = new Label("Accounting System");
         subtitle.getStyleClass().add("login-brand-subtitle");
         brand.getChildren().addAll(title, subtitle);
         root.setTop(brand);

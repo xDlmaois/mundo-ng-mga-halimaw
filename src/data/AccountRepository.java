@@ -18,7 +18,7 @@ public final class AccountRepository {
             {104, "Prepaid Insurance", "ASSET", false},
             {105, "Prepaid Rent", "ASSET", false},
             {106, "Equipment", "ASSET", false},
-            {107, "Accumulated Depreciation Equipment", "ASSET", true},
+            {107, "Accumulated Depreciation – Equipment", "ASSET", true},
             {108, "Furniture", "ASSET", false},
             {109, "Vehicles", "ASSET", false},
             {201, "Accounts Payable", "LIABILITY", false},
@@ -28,6 +28,7 @@ public final class AccountRepository {
             {301, "Owner's Capital", "EQUITY", false},
             {302, "Owner's Drawings", "EQUITY", true},
             {401, "Service Revenue", "INCOME", false},
+            {500, "Expenses", "EXPENSE", false},
             {501, "Advertising Expense", "EXPENSE", false},
             {502, "Utilities Expense", "EXPENSE", false},
             {503, "Salaries Expense", "EXPENSE", false},
@@ -57,6 +58,20 @@ public final class AccountRepository {
                 statement.setString(3, (String) account[1]);
                 statement.setString(4, (String) account[2]);
                 statement.setInt(5, (Boolean) account[3] ? 1 : 0);
+                statement.addBatch();
+            }
+            statement.executeBatch();
+        }
+        String updateSql = "UPDATE accounts SET name = ?, type = ?, is_contra = ? "
+                + "WHERE user_id = ? AND account_number = ?";
+        try (Connection connection = database.open();
+             PreparedStatement statement = connection.prepareStatement(updateSql)) {
+            for (Object[] account : DEFAULT_ACCOUNTS) {
+                statement.setString(1, (String) account[1]);
+                statement.setString(2, (String) account[2]);
+                statement.setInt(3, (Boolean) account[3] ? 1 : 0);
+                statement.setLong(4, userId);
+                statement.setInt(5, (Integer) account[0]);
                 statement.addBatch();
             }
             statement.executeBatch();

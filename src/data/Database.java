@@ -176,7 +176,9 @@ public final class Database {
             case "prepaid insurance" -> 104;
             case "prepaid rent" -> 105;
             case "equipment" -> 106;
-            case "accumulated depreciation equipment" -> 107;
+            case "accumulated depreciation equipment",
+                 "accumulated depreciation – equipment",
+                 "accumulated depreciation - equipment" -> 107;
             case "furniture", "furniture and fixtures" -> 108;
             case "vehicles" -> 109;
             case "accounts payable" -> 201;
@@ -187,6 +189,7 @@ public final class Database {
             case "owner's drawing", "owner's drawings" -> 302;
             case "service revenue" -> 401;
             case "sales revenue" -> 402;
+            case "expenses" -> 500;
             case "advertising expense" -> 501;
             case "utilities expense" -> 502;
             case "salaries expense" -> 503;

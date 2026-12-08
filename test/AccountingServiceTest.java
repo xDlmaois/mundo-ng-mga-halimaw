@@ -85,7 +85,7 @@ class AccountingServiceTest {
             User loggedIn = new AuthService(database).login("existing", "password-123".toCharArray());
 
             assertEquals(existingUser.id(), loggedIn.id());
-            assertEquals(27, new AccountRepository(database).list(existingUser.id()).size());
+            assertEquals(28, new AccountRepository(database).list(existingUser.id()).size());
         } finally {
             if (oldPath == null) {
                 System.clearProperty("accounting.db");
@@ -292,7 +292,12 @@ class AccountingServiceTest {
 
             assertEquals(101, find(repository.list(1), 101).number());
             assertEquals(301, find(repository.list(1), 301).number());
-            assertEquals(27, repository.list(1).size());
+            assertEquals(28, repository.list(1).size());
+            Account accumulatedDepreciation = find(repository.list(1), 107);
+            assertEquals("Accumulated Depreciation – Equipment", accumulatedDepreciation.name());
+            assertTrue(accumulatedDepreciation.contra());
+            assertEquals("EXPENSE", find(repository.list(1), 500).type());
+            assertEquals("Expenses", find(repository.list(1), 500).name());
             assertEquals(12_345, accounting.entries(1).get(0).amountCents());
         } finally {
             if (oldPath == null) {
