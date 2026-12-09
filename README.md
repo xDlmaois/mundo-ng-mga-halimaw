@@ -1,6 +1,6 @@
 <div align="center">
 
-# GOATED
+# ACCOUNTWINKS
 
 **Double-entry bookkeeping on your desktop, from journal entry to balance sheet.**
 
